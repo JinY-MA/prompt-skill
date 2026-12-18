@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>prompt-skill · 提示词写作助手</title>
+<meta name="description" content="一个帮助设计、改写和评估提示词的 skill：六要素框架、12 项自检清单、9 个常用模式、10 种反模式。">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+  :root {
+    --ink: #1c1c1e;
+    --ink-soft: #55555a;
+    --ink-mute: #8a8a91;
+    --paper: #f6f4ef;
+    --card: #ffffff;
+    --line: #e2ded5;
+    --accent: #b23a2f;
+    --accent-soft: #f7e6e3;
+    --ok: #2f7d4f;
+    --max: 1040px;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+  code, pre { font-family: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace; }
+
+  /* Hero */
+  .hero { padding: 72px 0 48px; border-bottom: 1px solid var(--line); }
+  .tag {
+    display: inline-block; font-size: 13px; letter-spacing: 1px; color: var(--accent);
+    border: 1px solid var(--accent); border-radius: 999px; padding: 2px 12px; margin-bottom: 20px;
+  }
+  h1 { font-size: 44px; line-height: 1.2; margin: 0 0 16px; letter-spacing: 1px; }
+  h1 small { display: block; font-size: 20px; color: var(--ink-soft); font-weight: 500; margin-top: 10px; letter-spacing: 0; }
+  .lead { font-size: 18px; color: var(--ink-soft); max-width: 640px; margin: 0 0 28px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    display: inline-block; padding: 10px 20px; border-radius: 8px; font-size: 15px;
+    border: 1px solid var(--ink); color: var(--ink); background: transparent; cursor: pointer;
+  }
+  .btn.primary { background: var(--ink); color: var(--paper); }
+  .btn.primary:hover { text-decoration: none; background: var(--accent); border-color: var(--accent); }
+  .btn:hover { text-decoration: none; border-color: var(--accent); color: var(--accent); }
+  .btn.primary:hover { color: #fff; }
+
+  /* Stats */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 40px 0; border-bottom: 1px solid var(--line); }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; }
+  .stat b { display: block; font-size: 36px; line-height: 1.1; color: var(--accent); }
+  .stat span { color: var(--ink-soft); font-size: 15px; }
+
+  /* Sections */
+  section { padding: 48px 0; border-bottom: 1px solid var(--line); }
+  h2 { font-size: 28px; margin: 0 0 8px; }
+  .sub { color: var(--ink-mute); margin: 0 0 28px; }
+  h3 { font-size: 17px; margin: 0; }
+
+  /* Six elements */
+  .elements { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: el; }
+  .el { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; counter-increment: el; }
+  .el::before {
+    content: counter(el, decimal-leading-zero);
+    display: block; font-family: Consolas, monospace; font-size: 13px; color: var(--accent); margin-bottom: 8px;
+  }
+  .el p { margin: 8px 0 0; color: var(--ink-soft); font-size: 15px; }
+
+  /* Tasks */
+  .tasks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .task { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .task p { margin: 8px 0 0; color: var(--ink-soft); font-size: 15px; }
+  .task em { font-style: normal; color: var(--accent); font-size: 13px; }
+
+  /* Example */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pane { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: var(--card); }
+  .pane header { padding: 10px 16px; font-size: 14px; font-weight: 600; border-bottom: 1px solid var(--line); }
+  .pane.before header { background: #f1efe9; color: var(--ink-soft); }
+  .pane.after header { background: var(--accent-soft); color: var(--accent); }
+  .pane pre { margin: 0; padding: 16px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; color: var(--ink); }
+  .score { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .score div { text-align: center; font-size: 14px; color: var(--ink-soft); }
+  .score b { display: block; font-size: 26px; color: var(--ink); }
+  .score .after b { color: var(--ok); }
+
+  /* Files */
+  .files { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; }
+  .file { display: flex; gap: 14px; align-items: baseline; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+  .file code { color: var(--accent); font-size: 14px; white-space: nowrap; }
+  .file span { color: var(--ink-soft); font-size: 15px; }
+
+  /* Install */
+  .install { background: var(--ink); color: #e9e6df; border-radius: var(--radius); padding: 20px 22px; overflow-x: auto; }
+  .install pre { margin: 0; font-size: 14px; line-height: 1.8; }
+
+  footer { padding: 32px 0 48px; color: var(--ink-mute); font-size: 14px; }
+
+  @media (max-width: 820px) {
+    h1 { font-size: 32px; }
+    .stats, .elements, .tasks { grid-template-columns: repeat(2, 1fr); }
+    .compare, .files, .score { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .stats, .elements, .tasks { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">SKILL</span>
+    <h1>prompt-skill<small>提示词写作助手</small></h1>
+    <p class="lead">把模糊的需求，整理成结构清晰、可以直接使用的提示词。提供六要素框架、自检清单和改写示例，覆盖编写、改写、评估三种任务。</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/JinY-MA/prompt-skill">在 GitHub 上查看</a>
+      <a class="btn" href="#example">看一组改写对比</a>
+      <a class="btn" href="#install">安装方法</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><b>6</b><span>个提示词要素</span></div>
+    <div class="stat"><b>12</b><span>项自检清单</span></div>
+    <div class="stat"><b>9</b><span>个常用模式</span></div>
+    <div class="stat"><b>10</b><span>种常见反模式</span></div>
+  </div>
+</div>
+
+<section id="elements">
+  <div class="wrap">
+    <h2>六要素框架</h2>
+    <p class="sub">不是每条提示词都要写满六项，但每次成稿前都要逐项确认：是写进去了，还是有意省略。</p>
+    <div class="elements">
+      <div class="el"><h3>背景</h3><p>模型需要知道哪些情况才能理解这次任务。只写会改变结果的事实。</p></div>
+      <div class="el"><h3>角色</h3><p>由谁来完成这个任务。角色要具体到能影响判断方式，而不只是头衔。</p></div>
+      <div class="el"><h3>目标</h3><p>要产出什么，怎样算完成。用具体的动词开头，能衡量时写出标准。</p></div>
+      <div class="el"><h3>输入</h3><p>要处理的材料是什么，在哪里。用分隔标记包住，避免和指令混在一起。</p></div>
+      <div class="el"><h3>约束</h3><p>必须遵守的条件。优先写要怎么做，每条都能核对。</p></div>
+      <div class="el"><h3>输出</h3><p>结果的格式、结构、长度、语言。需要结构时直接给出骨架。</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="tasks">
+  <div class="wrap">
+    <h2>三种任务</h2>
+    <p class="sub">skill 会先判断你要做的是哪一种，再进入对应的流程。</p>
+    <div class="tasks">
+      <div class="task"><h3>从零编写</h3><p>对照六要素检查已有信息，缺项时最多问三个问题，然后成稿并自检。</p></div>
+      <div class="task"><h3>改写已有提示词</h3><p>先对照反模式诊断问题，保留原意改写，并对比改写前后的得分。</p></div>
+      <div class="task"><h3>评估提示词</h3><p>按 12 项清单逐项打分，按严重程度列出问题，每条附一句修改建议。</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="example">
+  <div class="wrap">
+    <h2>一组改写对比</h2>
+    <p class="sub">同一段需求的两种写法。左侧凭形容词提要求，右侧每一条都能核对。</p>
+    <div class="compare">
+      <div class="pane before">
+        <header>改写前</header>
+        <pre>你是一个很厉害的代码审查员，
+请认真仔细地审查代码，
+不要放过任何问题，
+也不要误报，
+给出专业的意见。</pre>
+      </div>
+      <div class="pane after">
+        <header>改写后</header>
+        <pre>角色：你是一名代码审查者，负责在
+合并之前找出会导致错误、数据损坏
+或安全隐患的问题。
+
+输入：待审查的代码改动位于
+&lt;diff&gt; 与 &lt;/diff&gt; 之间。
+
+目标：找出这次改动引入的问题，
+并按严重程度排列。
+
+约束：
+- 说明所在文件和行号、会导致什么
+  后果、建议如何修改。
+- 没有发现问题时，直接写"未发现
+  需要修改的问题"，不要为了凑数
+  而列出风格偏好。
+- 无法确定的问题，单独列在"需要
+  确认"一节。
+
+输出：
+### 必须修改
+### 建议改进
+### 需要确认</pre>
+      </div>
+    </div>
+    <div class="score">
+      <div class="before">改写前自检得分<b>2 / 12</b></div>
+      <div class="after">改写后自检得分<b>12 / 12</b></div>
+    </div>
+  </div>
+</section>
+
+<section id="files">
+  <div class="wrap">
+    <h2>包含的内容</h2>
+    <p class="sub">主文件只保留工作流程，细节按需查阅。</p>
+    <div class="files">
+      <div class="file"><code>SKILL.md</code><span>工作流程与三种任务的做法</span></div>
+      <div class="file"><code>references/structure.md</code><span>六要素框架与常见框架的对应关系</span></div>
+      <div class="file"><code>references/checklist.md</code><span>12 项自检清单与评分标准</span></div>
+      <div class="file"><code>references/patterns.md</code><span>9 个常用模式的写法与适用场景</span></div>
+      <div class="file"><code>references/examples.md</code><span>3 组改写前后对比</span></div>
+      <div class="file"><code>references/anti-patterns.md</code><span>10 种常见反模式及修正方法</span></div>
+      <div class="file"><code>assets/prompt-template.md</code><span>空白提示词模板</span></div>
+      <div class="file"><code>README.md</code><span>仓库说明与使用示例</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>安装</h2>
+    <p class="sub">把仓库克隆到 WorkBuddy 的用户级 skill 目录，之后在任意工作区都能使用。</p>
+    <div class="install">
+<pre>git clone https://github.com/JinY-MA/prompt-skill.git ~/.workbuddy/skills/prompt-skill</pre>
+    </div>
+    <p class="sub" style="margin-top: 20px;">安装后可以这样使用：</p>
+    <div class="install">
+<pre>帮我把这句话改成提示词："让 AI 帮我看合同有没有问题"
+
+评估一下这条提示词，告诉我哪里可以改：
+&lt;粘贴提示词&gt;</pre>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>
+    prompt-skill · 提示词写作助手 ·
+    <a href="https://github.com/JinY-MA/prompt-skill">github.com/JinY-MA/prompt-skill</a>
+  </footer>
+</div>
+
+</body>
+</html>
